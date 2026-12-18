@@ -25,7 +25,7 @@ const { blob, quality, width, height } = await fitToKB(file, { maxKB: 500 });
 ## 安装
 
 ```bash
-npm i fit-to-kb
+npm i github:wangds9299-debug/fit-to-kb
 ```
 
 免构建直接用：
