@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fit-to-kb — compress images to a target KB in your browser</title>
+<meta name="description" content="Drop images, pick a size limit, get the highest-quality version that fits. Runs 100% in your browser.">
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--line:#262b36;--fg:#e8eaf0;--mute:#8a92a6;--acc:#4f8cff;--ok:#2fbf71}
+  *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg)}
+  main{max-width:920px;margin:0 auto;padding:40px 20px 80px}
+  h1{margin:0 0 6px;font-size:30px}p.sub{margin:0 0 28px;color:var(--mute)}
+  a{color:var(--acc)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .bar button,.bar select,.bar input{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}
+  .bar button.on{border-color:var(--acc);color:var(--acc)}
+  .bar input{width:90px}
+  #drop{border:2px dashed var(--line);border-radius:14px;padding:44px;text-align:center;color:var(--mute);cursor:pointer;transition:.15s}
+  #drop.hover{border-color:var(--acc);color:var(--fg)}
+  table{width:100%;border-collapse:collapse;margin-top:20px;font-size:14px}
+  td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--mute);font-weight:500}
+  img.t{width:56px;height:56px;object-fit:cover;border-radius:6px;background:#222}
+  .ok{color:var(--ok)}.mute{color:var(--mute)}
+  pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-size:13px}
+  footer{margin-top:40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>fit-to-kb</h1>
+  <p class="sub">Compress images to a size limit — the highest quality that still fits. 100% in your browser, nothing is uploaded. · <a href="https://github.com/wangds9299-debug/fit-to-kb">GitHub</a> · <a href="https://github.com/wangds9299-debug/fit-to-kb/blob/main/README.zh-CN.md">中文</a></p>
+
+  <div class="bar" id="kbs">
+    <span class="mute">Limit:</span>
+    <button data-kb="100">100 KB</button><button data-kb="300">300 KB</button><button data-kb="500" class="on">500 KB</button><button data-kb="1024">1 MB</button><button data-kb="2048">2 MB</button>
+    <input id="custom" type="number" min="10" placeholder="custom KB">
+    <select id="fmt"><option value="auto">Format: auto</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
+    <select id="dim"><option value="0">Max side: original</option><option value="800">800 px</option><option value="1200">1200 px</option><option value="1920">1920 px</option></select>
+  </div>
+
+  <label id="drop">Drop images here or click to choose<input id="file" type="file" accept="image/*" multiple hidden></label>
+
+  <table id="out" hidden>
+    <thead><tr><th></th><th>File</th><th>Before</th><th>After</th><th>Quality</th><th>Size (px)</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>Use it in your code</h2>
+  <pre>npm i fit-to-kb
+
+import { fitToKB } from 'fit-to-kb';
+
+const { blob, quality, width, height } = await fitToKB(file, { maxKB: 500 });
+// blob.size &lt;= 500 * 1024</pre>
+
+  <footer>MIT · extracted from <a href="https://github.com/wangds9299-debug/OpenEcom-AI-Studio">OpenEcom AI Studio</a>, a local-first image workbench for online sellers.</footer>
+</main>
+<script type="module">
+import { fitToKB } from './src/index.js';
+let kb = 500;
+const $ = s => document.querySelector(s);
+const fmt = b => b >= 1048576 ? (b/1048576).toFixed(2)+' MB' : (b/1024).toFixed(0)+' KB';
+document.querySelectorAll('#kbs [data-kb]').forEach(b => b.onclick = () => {
+  kb = +b.dataset.kb; $('#custom').value='';
+  document.querySelectorAll('#kbs [data-kb]').forEach(x => x.classList.toggle('on', x===b));
+});
+$('#custom').oninput = e => { const n=+e.target.value; if(n>0){kb=n;document.querySelectorAll('#kbs [data-kb]').forEach(x=>x.classList.remove('on'));} };
+const drop = $('#drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => {e.preventDefault();drop.classList.add('hover');}));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => {e.preventDefault();drop.classList.remove('hover');}));
+drop.addEventListener('drop', e => run([...e.dataTransfer.files]));
+$('#file').onchange = e => run([...e.target.files]);
+
+async function run(files){
+  const tb = $('#out tbody'); $('#out').hidden = false;
+  for (const f of files.filter(f => f.type.startsWith('image/'))) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td>${f.name}</td><td>${fmt(f.size)}</td><td class="mute">working…</td><td></td><td></td><td></td>`;
+    tb.prepend(tr);
+    try {
+      const t0 = performance.now();
+      const r = await fitToKB(f, { maxKB: kb, format: $('#fmt').value, maxDimension: +$('#dim').value });
+      const url = URL.createObjectURL(r.blob);
+      const ext = r.type.split('/')[1].replace('jpeg','jpg');
+      const name = f.name.replace(/\.[^.]+$/, '') + '_' + kb + 'kb.' + ext;
+      tr.innerHTML = `<td><img class="t" src="${url}"></td><td>${f.name}</td><td>${fmt(f.size)}</td>
+        <td class="${r.fits===false?'':'ok'}">${fmt(r.blob.size)}</td><td>${r.quality}</td>
+        <td>${r.width}×${r.height}${r.resized?' ↓':''}</td>
+        <td><a href="${url}" download="${name}">Download</a> <span class="mute">${Math.round(performance.now()-t0)} ms</span></td>`;
+    } catch (err) { tr.children[3].textContent = 'Error: ' + err.message; }
+  }
+}
+</script>
+</body>
+</html>

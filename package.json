@@ -1,0 +1,16 @@
+{
+  "name": "fit-to-kb",
+  "version": "1.0.0",
+  "description": "Compress an image in the browser to fit a target file size (e.g. under 500 KB). Binary-searches the highest quality that fits. Zero dependencies.",
+  "type": "module",
+  "main": "src/index.js",
+  "module": "src/index.js",
+  "types": "src/index.d.ts",
+  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
+  "files": ["src"],
+  "sideEffects": false,
+  "keywords": ["image", "compress", "compression", "file-size", "kb", "jpeg", "webp", "canvas", "browser", "upload", "ecommerce"],
+  "repository": { "type": "git", "url": "git+https://github.com/wangds9299-debug/fit-to-kb.git" },
+  "homepage": "https://wangds9299-debug.github.io/fit-to-kb/",
+  "license": "MIT"
+}
