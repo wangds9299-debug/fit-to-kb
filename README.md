@@ -85,3 +85,7 @@ Extracted from [OpenEcom AI Studio](https://github.com/wangds9299-debug/OpenEcom
 ## License
 
 MIT
+
+## Used in
+
+- [OpenEcom AI Studio](https://github.com/wangds9299-debug/OpenEcom-AI-Studio) — local-first AI image studio for e-commerce sellers (where fit-to-kb came from).
