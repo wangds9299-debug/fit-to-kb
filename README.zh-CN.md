@@ -72,3 +72,7 @@ await fitToKB(await createImageBitmap(file), 200);
 ## 许可
 
 MIT
+
+## 谁在用
+
+- [OpenEcom AI Studio](https://github.com/wangds9299-debug/OpenEcom-AI-Studio)：本地优先的 AI 电商作图工作台（fit-to-kb 就是从它抽出来的）。
