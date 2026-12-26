@@ -78,6 +78,15 @@ input.onchange = async () => {
 };
 ```
 
+## Examples
+
+- [examples/index.html](./examples/index.html) — pick an image, compress it to 200 KB and read back the resulting size, quality and dimensions. One file, no build step, no dependency other than `src/index.js`.
+- [Live demo](https://wangds9299-debug.github.io/fit-to-kb/) — the same thing as a page you can click around.
+
+## Tests
+
+- [test/test.html](./test/test.html) — in-browser self test. It draws deterministic images on a `<canvas>`, runs them through `fitToKB()` and asserts `blob.size <= target` for `maxBytes`, the `maxKB` shorthand, a tight target that needs downscaling, forced WebP output and already-small inputs. Serve the repository (`npx serve .`) and open the page: no build step and no test framework.
+
 ## Origin
 
 Extracted from [OpenEcom AI Studio](https://github.com/wangds9299-debug/OpenEcom-AI-Studio), a local-first image workbench for online sellers, where it powers the batch "compress to X KB" tool.
