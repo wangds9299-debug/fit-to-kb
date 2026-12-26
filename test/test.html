@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fit-to-kb in-browser self test</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; }
+  h1 { font-size: 1.25rem; }
+  #summary { font-weight: 600; padding: .5rem .75rem; border-radius: 8px; }
+  #summary.pass { background: #dafbe1; color: #116329; }
+  #summary.fail { background: #ffebe9; color: #82071e; }
+  li { font: 13px/1.6 ui-monospace, monospace; }
+  li.pass { color: #116329; }
+  li.fail { color: #82071e; }
+</style>
+</head>
+<body>
+<h1>fit-to-kb in-browser self test</h1>
+<p>Generates images on a <code>&lt;canvas&gt;</code>, compresses them with
+<code>fitToKB()</code> and asserts the result is never larger than the target byte count.
+No build step and no test framework: serve the repository (<code>npx serve .</code>) or open
+this page from the GitHub Pages demo, and the summary turns green.</p>
+<p id="summary">Running...</p>
+<ul id="log"></ul>
+
+<script type="module">
+import { fitToKB } from '../src/index.js';
+
+const log = document.getElementById('log');
+const summary = document.getElementById('summary');
+const checks = [];
+
+function check(ok, msg) {
+  checks.push(ok);
+  const li = document.createElement('li');
+  li.className = ok ? 'pass' : 'fail';
+  li.textContent = (ok ? 'PASS  ' : 'FAIL  ') + msg;
+  log.appendChild(li);
+}
+
+// Deterministic noisy image, so the encoder has real work to do.
+function noiseCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const data = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      data.data[i] = (x * 7 + y * 3) % 256;
+      data.data[i + 1] = (x * 13 + y * 29) % 256;
+      data.data[i + 2] = (x * 47 + y * 61) % 256;
+      data.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+  return c;
+}
+
+function encode(canvas, type) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas export failed'))), type);
+  });
+}
+
+async function run() {
+  try {
+    const big = await encode(noiseCanvas(1200, 900), 'image/png');
+    const target = 200 * 1024;
+    check(big.size > target, 'fixture is bigger than the target (' + big.size + ' bytes)');
+
+    const r = await fitToKB(big, { maxBytes: target });
+    check(r.blob.size <= target, 'maxBytes 200 KB -> ' + r.blob.size + ' bytes <= ' + target);
+    check(r.fits === true, 'result reports fits');
+    check(r.width <= 1200 && r.height <= 900, 'never upscaled (' + r.width + 'x' + r.height + ')');
+
+    const short = await fitToKB(big, 50); // a number means KB
+    check(short.blob.size <= 50 * 1024, 'maxKB shorthand -> ' + short.blob.size + ' bytes <= 51200');
+
+    const tight = await fitToKB(big, { maxBytes: 12 * 1024 });
+    check(tight.blob.size <= 12 * 1024, 'tight 12 KB target reached by downscaling -> ' + tight.blob.size + ' bytes');
+
+    const tiny = await encode(noiseCanvas(60, 60), 'image/png');
+    const untouched = await fitToKB(tiny, { maxKB: 200 });
+    check(untouched.attempts === 0 && untouched.blob === tiny, 'already-small file returned untouched');
+
+    const webpOk = document.createElement('canvas').toDataURL('image/webp').indexOf('image/webp') === 5;
+    if (webpOk) {
+      const w = await fitToKB(big, { maxKB: 100, format: 'webp' });
+      check(w.blob.size <= 100 * 1024 && w.type === 'image/webp', 'forced WebP -> ' + w.blob.size + ' bytes <= 102400');
+    } else {
+      check(true, 'WebP not supported in this browser, check skipped');
+    }
+  } catch (err) {
+    check(false, 'threw: ' + err.message);
+  }
+
+  const failed = checks.filter((ok) => !ok).length;
+  summary.className = failed ? 'fail' : 'pass';
+  summary.textContent = failed
+    ? failed + ' of ' + checks.length + ' checks FAILED'
+    : 'All ' + checks.length + ' checks passed';
+  document.title = (failed ? 'FAIL' : 'PASS') + ' - fit-to-kb self test';
+}
+
+run();
+</script>
+</body>
+</html>
