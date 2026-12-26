@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fit-to-kb minimal example - fit an image into 200 KB</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 36rem; padding: 0 1rem; }
+  h1 { font-size: 1.25rem; }
+  .box { border: 1px dashed #9aa0a6; border-radius: 8px; padding: 1rem; }
+  output { display: block; white-space: pre-wrap; margin-top: 1rem; font: 13px/1.45 ui-monospace, monospace; }
+  img { max-width: 100%; display: block; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>fit-to-kb: pick an image, it fits in 200 KB</h1>
+<p>All the work happens in this page. No build step and no dependency other than
+<code>src/index.js</code> from this repository.</p>
+
+<div class="box">
+  <label for="file">Choose an image</label><br>
+  <input id="file" type="file" accept="image/*">
+  <output id="out">Waiting for a file...</output>
+  <img id="preview" alt="Compressed result" hidden>
+</div>
+
+<script type="module">
+import { fitToKB } from '../src/index.js';
+
+const MAX_KB = 200;
+const input = document.getElementById('file');
+const out = document.getElementById('out');
+const preview = document.getElementById('preview');
+const kb = (n) => (n / 1024).toFixed(1) + ' KB';
+
+input.addEventListener('change', async () => {
+  const file = input.files[0];
+  if (!file) return;
+  out.textContent = 'Compressing...';
+  try {
+    const { blob, quality, width, height, type, resized, fits } = await fitToKB(file, { maxKB: MAX_KB });
+    preview.src = URL.createObjectURL(blob);
+    preview.hidden = false;
+    out.textContent = [
+      'input:   ' + kb(file.size),
+      'output:  ' + kb(blob.size) + ' (' + blob.size + ' bytes)',
+      'target:  ' + kb(MAX_KB) + ' -> ' + (fits ? 'fits' : 'OVER TARGET'),
+      'quality: ' + quality + (resized ? ' (downscaled)' : ''),
+      'result:  ' + width + 'x' + height + ', ' + type
+    ].join('\n');
+  } catch (err) {
+    out.textContent = 'Error: ' + err.message;
+  }
+});
+</script>
+</body>
+</html>
