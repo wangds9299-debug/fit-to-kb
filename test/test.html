@@ -66,14 +66,14 @@ function encode(canvas, type) {
 
 async function run() {
   try {
-    const big = await encode(noiseCanvas(1200, 900), 'image/png');
+        const big = await encode(noiseCanvas(3000, 2200), 'image/png');
     const target = 200 * 1024;
     check(big.size > target, 'fixture is bigger than the target (' + big.size + ' bytes)');
 
     const r = await fitToKB(big, { maxBytes: target });
     check(r.blob.size <= target, 'maxBytes 200 KB -> ' + r.blob.size + ' bytes <= ' + target);
     check(r.fits === true, 'result reports fits');
-    check(r.width <= 1200 && r.height <= 900, 'never upscaled (' + r.width + 'x' + r.height + ')');
+        check(r.width <= 3000 && r.height <= 2200, 'never upscaled (' + r.width + 'x' + r.height + ')');
 
     const short = await fitToKB(big, 50); // a number means KB
     check(short.blob.size <= 50 * 1024, 'maxKB shorthand -> ' + short.blob.size + ' bytes <= 51200');
